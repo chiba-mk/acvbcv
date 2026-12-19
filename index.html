@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中和の量的関係</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            math: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            acid: {
+              light: '#fff1f2',
+              border: '#fda4af',
+              text: '#e11d48',
+              dark: '#be123c',
+            },
+            base: {
+              light: '#eff6ff',
+              border: '#93c5fd',
+              text: '#2563eb',
+              dark: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+      min-height: 100vh;
+    }
+    .step-enter {
+      animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .shake {
+      animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(3px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .step-enter, .shake { animation: none; }
+    }
+    .acid-badge {
+      background-color: #fff1f2;
+      color: #be123c;
+      border-bottom: 2px solid #fb7185;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .base-badge {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border-bottom: 2px solid #60a5fa;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .slot-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.6rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      transition: all 0.25s ease;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.15em;
+      line-height: 1.15;
+    }
+    .frac-num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.35em 0.1em;
+    }
+    .frac-den {
+      padding: 0.1em 0.35em 0;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-teal-200 selection:text-teal-900">
+
+  <div class="max-w-2xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+    <!-- ヘッダー -->
+    <header class="mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-teal-600 text-white font-bold shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+          </span>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">中和の量的関係</h1>
+          <button id="sound-btn" type="button" aria-pressed="true" title="効果音のオン／オフ" class="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-teal-200 bg-white text-teal-700 text-xs font-bold shadow-sm transition active:scale-95">
+            <svg id="sound-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></svg>
+            <span id="sound-label">効果音 ON</span>
+          </button>
+        </div>
+
+        <!-- バッジ群 -->
+        <div id="header-badges" class="flex items-center gap-2">
+          <div id="streak-badge" class="bg-white border border-amber-200 text-amber-800 px-3 py-1 rounded-full text-xs sm:text-sm font-bold shadow-sm transition-transform">
+            連続 <span id="streak-count" class="text-base sm:text-lg text-amber-600">0</span> 問正解中
+          </div>
+          <div id="remaining-badge" class="bg-white border border-teal-200 text-teal-800 px-3 py-1 rounded-full text-xs sm:text-sm font-bold shadow-sm">
+            残り <span id="remaining-count" class="text-base sm:text-lg text-teal-600">10</span> 問
+          </div>
+        </div>
+      </div>
+
+      <!-- プログレスバー -->
+      <div class="w-full h-2.5 bg-white/80 rounded-full overflow-hidden shadow-inner border border-slate-200/70">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-sky-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ（クイズ画面） -->
+    <main id="quiz-screen" class="space-y-4">
+      <!-- 問題カード（sticky固定で常時表示） -->
+      <section class="sticky top-2 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+            問題
+          </span>
+          <div class="flex items-center gap-2.5 text-xs font-bold">
+            <span class="inline-flex items-center gap-1 text-acid-dark"><span class="w-2.5 h-2.5 rounded-sm bg-acid-light border border-acid-border"></span>酸</span>
+            <span class="inline-flex items-center gap-1 text-base-dark"><span class="w-2.5 h-2.5 rounded-sm bg-base-light border border-base-border"></span>塩基</span>
+          </div>
+        </div>
+        <p id="question-text" class="text-sm sm:text-base leading-relaxed font-medium text-slate-800">
+          <!-- JSで問題文を挿入 -->
+        </p>
+      </section>
+
+      <!-- Step 1: 公式を完成させよう（化学式・価数・モル濃度・体積を順に選択） -->
+      <section id="step1-card" class="bg-white rounded-2xl shadow-md border border-slate-100 p-4 sm:p-6 step-enter">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold">1</span>
+            公式を完成させよう
+          </h2>
+          <span id="step1-status" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+        </div>
+
+        <!-- はじめの断り書き -->
+        <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 leading-relaxed">
+          <div class="font-bold mb-1">はじめに確認</div>
+          <ul class="list-disc pl-5 space-y-0.5">
+            <li>求める数値は <span class="font-bold font-math">x</span> とおく。</li>
+            <li>体積は <span class="font-bold">mL のまま</span> 計算する。両辺とも mL なので、L に直さなくても x の値は変わらない。</li>
+          </ul>
+        </div>
+
+        <!-- 公式プレビューバー -->
+        <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 overflow-x-auto">
+          <div class="text-[11px] font-bold text-slate-500 text-center mb-1.5">
+            <span class="text-acid-dark">酸（a × c × V）</span> ＝ <span class="text-base-dark">塩基（b × c' × V'）</span>
+          </div>
+          <div class="flex items-center justify-center gap-1.5 mb-2 font-math text-xs sm:text-sm whitespace-nowrap">
+            <span class="text-acid-dark font-bold">酸</span>
+            <span id="slot-acid-f" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">化学式</span>
+            <span class="text-slate-300 px-1">／</span>
+            <span class="text-base-dark font-bold">塩基</span>
+            <span id="slot-base-f" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">化学式</span>
+          </div>
+          <div class="flex items-center justify-center gap-1 sm:gap-1.5 font-math text-xs sm:text-sm whitespace-nowrap">
+            <span id="slot-acid-a" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">価数</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-acid-c" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">濃度</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-acid-v" class="slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark">体積</span>
+            <span class="text-slate-700 font-bold px-1">＝</span>
+            <span id="slot-base-b" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">価数</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-base-c" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">濃度</span>
+            <span class="text-slate-400 font-bold">×</span>
+            <span id="slot-base-v" class="slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark">体積</span>
+          </div>
+        </div>
+
+        <!-- 酸 → 塩基の順に、1つ正解するごとに次の選択肢が現れる -->
+        <div class="space-y-4">
+          <!-- 酸カード -->
+          <div id="acid-card" class="bg-acid-light/60 border border-acid-border/70 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between border-b border-acid-border/50 pb-1.5">
+              <span class="text-xs font-bold text-acid-dark">酸：<span id="acid-name-label"></span></span>
+            </div>
+            <div id="grp-acid-f" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">化学式</div>
+              <div id="btns-acid-f" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-acid-a" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">価数（a）</div>
+              <div id="btns-acid-a" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-acid-c" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">モル濃度（c）[mol/L]</div>
+              <div id="btns-acid-c" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-acid-v" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-acid-dark mb-1.5">体積（V）[mL]</div>
+              <div id="btns-acid-v" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- 塩基カード（酸が終わってから表示） -->
+          <div id="base-card" class="hidden bg-base-light/60 border border-base-border/70 rounded-xl p-3.5 space-y-3 scroll-mt-44">
+            <div class="flex items-center justify-between border-b border-base-border/50 pb-1.5">
+              <span class="text-xs font-bold text-base-dark">塩基：<span id="base-name-label"></span></span>
+            </div>
+            <div id="grp-base-f" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-base-dark mb-1.5">化学式</div>
+              <div id="btns-base-f" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-base-b" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-base-dark mb-1.5">価数（b）</div>
+              <div id="btns-base-b" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-base-c" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-base-dark mb-1.5">モル濃度（c'）[mol/L]</div>
+              <div id="btns-base-c" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="grp-base-v" class="hidden scroll-mt-44">
+              <div class="text-xs font-bold text-base-dark mb-1.5">体積（V'）[mL]</div>
+              <div id="btns-base-v" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 1 フィードバック -->
+        <div id="step1-feedback" class="hidden mt-3 p-3 rounded-xl text-sm font-medium"></div>
+      </section>
+
+      <!-- Step 2: 方程式を少しずつ解こう（スモールステップ変形） -->
+      <section id="step2-card" class="hidden bg-white rounded-2xl shadow-md border border-slate-100 p-4 sm:p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold">2</span>
+            方程式を少しずつ解こう
+          </h2>
+          <span id="step2-status" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+        </div>
+
+        <!-- 計算ノートエリア（完了した行が縦に積み上がる） -->
+        <div id="calc-notebook" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 mb-4 space-y-2 font-math text-sm sm:text-base">
+          <!-- JSで行を追加 -->
+        </div>
+
+        <!-- 現在のサブステップ選択肢エリア -->
+        <div id="step2-sub-container">
+          <p id="step2-prompt" class="text-xs sm:text-sm font-bold text-slate-700 mb-2"></p>
+          <p id="step2-tip" class="hidden mb-2.5 text-xs text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed"></p>
+          <div id="step2-options" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Step 2 フィードバック -->
+        <div id="step2-feedback" class="hidden mt-3 p-3.5 rounded-xl text-sm"></div>
+      </section>
+
+      <!-- 次の問題へボタン（Step 2 完了後に表示） -->
+      <div id="next-btn-container" class="hidden pt-1 pb-8 step-enter">
+        <button id="next-btn" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white font-bold text-base sm:text-lg shadow-lg shadow-teal-600/20 transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>次の問題へ</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- 達成画面（全10問クリア後に表示） -->
+    <section id="complete-screen" class="hidden bg-white rounded-3xl shadow-xl border border-teal-100 p-8 sm:p-10 text-center step-enter">
+      <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-gradient-to-br from-teal-400 to-sky-500 flex items-center justify-center text-white shadow-lg shadow-teal-400/30">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-3">全10問クリア！</h2>
+      <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+        すべての問題でノーミスクリアを達成しました！<br>
+        中和の量的関係の手順はバッチリです。
+      </p>
+      <div class="inline-block bg-amber-50 border border-amber-200 rounded-2xl px-6 py-3 mb-8">
+        <div class="text-xs font-bold text-amber-700 mb-0.5">最大連続正解数</div>
+        <div class="text-2xl font-bold text-amber-600"><span id="max-streak-result">0</span> 問</div>
+      </div>
+      <div>
+        <button id="restart-btn" type="button" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white font-bold text-base shadow-lg shadow-teal-600/20 transition active:scale-95">
+          もう一度最初から挑戦
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==== GEN-START（出題データと、Step 2 の選択肢の自動生成。DOMには触れない） ====
+
+    // 分数表示用ヘルパー
+    function fracHTML(num, den) {
+      return `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+    }
+
+    // ---- 数値の整形 ----
+    function rnd(n) { return Math.round(n * 1e9) / 1e9; }
+    function isInt(n) { return Math.abs(n - Math.round(n)) < 1e-9; }
+    // 定数項の表記：1桁の整数は 2.0、1未満は有効数字2桁（0.20 / 0.050）
+    function fmt(n) {
+      n = rnd(n);
+      if (isInt(n)) {
+        n = Math.round(n);
+        return n < 10 ? n.toFixed(1) : String(n);
+      }
+      let s = String(n);
+      if (n < 1) {
+        const dec = s.split('.')[1] || '';
+        if (dec.replace(/^0+/, '').length === 1) s += '0';
+      }
+      return s;
+    }
+    // x の係数の表記（1 は省略、整数は .0 なし）
+    function coefStr(k) {
+      k = rnd(k);
+      if (k === 1) return 'x';
+      return (isInt(k) ? String(Math.round(k)) : fmt(k)) + 'x';
+    }
+    function kTxt(k) {
+      k = rnd(k);
+      return isInt(k) ? String(Math.round(k)) : fmt(k);
+    }
+    // 正解以外で重複しない誤答を n 個選ぶ
+    function pickDistractors(correct, cands, n) {
+      const out = [];
+      for (const c of cands) {
+        if (c !== correct && !out.includes(c)) out.push(c);
+        if (out.length === n) break;
+      }
+      if (out.length < n) throw new Error('誤答候補が足りません: ' + correct);
+      return out;
+    }
+
+    // ---- 物質データ：化学式・名前から連想される誤答（他の物質ではなく書き間違い・イオン等）・ヒント ----
+    const SUBSTANCES = {
+      '塩酸':   { f: 'HCl',      d: ['H₂Cl', 'HCl₂'],        hint: '塩酸は塩化水素 HCl の水溶液。水素 H と塩素 Cl が1個ずつ結びついた形です' },
+      '硫酸':   { f: 'H₂SO₄',    d: ['HSO₄', 'H₄SO₄'],       hint: '硫酸イオンは SO₄²⁻。電荷を打ち消すために H⁺ が2個つきます' },
+      '硝酸':   { f: 'HNO₃',     d: ['H₂NO₃', 'H₃NO₃'],      hint: '硝酸イオンは NO₃⁻。電荷が −1 なので H⁺ は1個つきます' },
+      '酢酸':   { f: 'CH₃COOH',  d: ['CH₃COO', 'CH₃COH'],    hint: '酢酸は酢酸イオン CH₃COO⁻ に H⁺ がついた形。末尾は COOH（カルボキシ基）です' },
+      'シュウ酸': { f: '(COOH)₂', d: ['COOH', 'COOH₂'],       hint: 'シュウ酸はカルボキシ基 COOH を2つもつ分子です' },
+      '水酸化ナトリウム': { f: 'NaOH',    d: ['NaO', 'Na(OH)₂'],  hint: 'Na⁺ と OH⁻ が1個ずつ結びついた形です' },
+      '水酸化カリウム':   { f: 'KOH',     d: ['KO', 'K(OH)₂'],    hint: 'K⁺ と OH⁻ が1個ずつ結びついた形です' },
+      '水酸化カルシウム': { f: 'Ca(OH)₂', d: ['CaOH', 'CaOH₂'],   hint: 'Ca²⁺ の +2 を打ち消すため OH⁻ が2個必要。OH をカッコでくくって ₂ をつけます' },
+      '水酸化バリウム':   { f: 'Ba(OH)₂', d: ['BaOH', 'Ba₂OH'],   hint: 'Ba²⁺ の +2 を打ち消すため OH⁻ が2個必要。OH をカッコでくくって ₂ をつけます' },
+      'アンモニア':       { f: 'NH₃',     d: ['NH₄', 'NH₂'],      hint: 'アンモニアは窒素 N 1個と水素 H 3個からなる分子です' }
+    };
+
+    // ---- 問題データ（x は求める値） ----
+    // tip: Step 2 の最後の割り算のコツ / noScale: 小数をなくす手順を省く / scaleK: 掛ける10の累乗を指定
+    const RAW_QUESTIONS = [
+      {
+        id: 1,
+        text: '<span class="acid-badge">0.10 mol/L の塩酸 20 mL</span> を、<span class="base-badge">水酸化ナトリウム水溶液 10 mL</span> でちょうど中和した。<span class="base-badge">水酸化ナトリウム水溶液</span> のモル濃度は何 mol/L か。',
+        acid: { name: '塩酸', n: 1, c: '0.10', v: '20' },
+        base: { name: '水酸化ナトリウム', n: 1, c: 'x', v: '10' },
+        tip: '10 で割るときは、小数点を左に1つ動かします'
+      },
+      {
+        id: 2,
+        text: '<span class="acid-badge">0.050 mol/L の硫酸 10 mL</span> をちょうど中和するのに必要な <span class="base-badge">0.10 mol/L の水酸化カリウム水溶液</span> は何 mL か。',
+        acid: { name: '硫酸', n: 2, c: '0.050', v: '10' },
+        base: { name: '水酸化カリウム', n: 1, c: '0.10', v: 'x' },
+        scaleK: 2,
+        tip: '分子・分母の 0 を同じ数だけ消してから割ります'
+      },
+      {
+        id: 3,
+        text: '<span class="base-badge">0.050 mol/L の水酸化カルシウム水溶液 30 mL</span> をちょうど中和するのに必要な <span class="acid-badge">0.20 mol/L の硝酸</span> は何 mL か。',
+        acid: { name: '硝酸', n: 1, c: '0.20', v: 'x' },
+        base: { name: '水酸化カルシウム', n: 2, c: '0.050', v: '30' },
+        tip: '2 で割るのは「半分にする」ことです'
+      },
+      {
+        id: 4,
+        text: '<span class="base-badge">0.10 mol/L の水酸化ナトリウム水溶液 15 mL</span> で、<span class="acid-badge">酢酸水溶液 25 mL</span> をちょうど中和した。<span class="acid-badge">酢酸水溶液</span> のモル濃度は何 mol/L か。',
+        acid: { name: '酢酸', n: 1, c: 'x', v: '25' },
+        base: { name: '水酸化ナトリウム', n: 1, c: '0.10', v: '15' },
+        noScale: true,
+        tip: '25 × 4 ＝ 100 を利用します。分子・分母を4倍して、分母を100にしましょう'
+      },
+      {
+        id: 5,
+        text: '<span class="base-badge">0.20 mol/L の水酸化ナトリウム水溶液 15 mL</span> で、<span class="acid-badge">硫酸 20 mL</span> をちょうど中和した。<span class="acid-badge">硫酸</span> のモル濃度は何 mol/L か。',
+        acid: { name: '硫酸', n: 2, c: 'x', v: '20' },
+        base: { name: '水酸化ナトリウム', n: 1, c: '0.20', v: '15' },
+        tip: '3 ÷ 4 ＝ 0.75 を利用します。分母は 4 の10倍なので、小数点を左に1つ動かします'
+      },
+      {
+        id: 6,
+        text: '<span class="acid-badge">0.10 mol/L の塩酸 30 mL</span> で、<span class="base-badge">水酸化バリウム水溶液 10 mL</span> をちょうど中和した。<span class="base-badge">水酸化バリウム水溶液</span> のモル濃度は何 mol/L か。',
+        acid: { name: '塩酸', n: 1, c: '0.10', v: '30' },
+        base: { name: '水酸化バリウム', n: 2, c: 'x', v: '10' },
+        tip: '3 ÷ 2 ＝ 1.5 を利用します。分母は 2 の10倍なので、小数点を左に1つ動かします'
+      },
+      {
+        id: 7,
+        text: '<span class="acid-badge">0.025 mol/L のシュウ酸水溶液 20 mL</span> をちょうど中和するのに必要な <span class="base-badge">0.050 mol/L のアンモニア水</span> は何 mL か。',
+        acid: { name: 'シュウ酸', n: 2, c: '0.025', v: '20' },
+        base: { name: 'アンモニア', n: 1, c: '0.050', v: 'x' },
+        tip: '5 で割るときは、2 倍してから 10 で割ると暗算しやすくなります'
+      },
+      {
+        id: 8,
+        text: '<span class="acid-badge">0.30 mol/L の塩酸 20 mL</span> をちょうど中和するのに必要な <span class="base-badge">0.10 mol/L の水酸化カルシウム水溶液</span> は何 mL か。',
+        acid: { name: '塩酸', n: 1, c: '0.30', v: '20' },
+        base: { name: '水酸化カルシウム', n: 2, c: '0.10', v: 'x' },
+        tip: '2 で割るのは「半分にする」ことです'
+      },
+      {
+        id: 9,
+        text: '<span class="base-badge">0.20 mol/L の水酸化カリウム水溶液 10 mL</span> をちょうど中和するのに必要な <span class="acid-badge">0.40 mol/L の酢酸水溶液</span> は何 mL か。',
+        acid: { name: '酢酸', n: 1, c: '0.40', v: 'x' },
+        base: { name: '水酸化カリウム', n: 1, c: '0.20', v: '10' },
+        tip: '4 で割るのは「半分の半分」です'
+      },
+      {
+        id: 10,
+        text: '<span class="acid-badge">0.10 mol/L の硫酸 10 mL</span> で、<span class="base-badge">水酸化バリウム水溶液 25 mL</span> をちょうど中和した。<span class="base-badge">水酸化バリウム水溶液</span> のモル濃度は何 mol/L か。',
+        acid: { name: '硫酸', n: 2, c: '0.10', v: '10' },
+        base: { name: '水酸化バリウム', n: 2, c: 'x', v: '25' },
+        tip: '分子・分母を2倍して、分母を100にしましょう'
+      }
+    ];
+
+    // Step 1 の濃度・体積の選択肢（正解＋「もう一方の物質の値」「同じ物質の別の量」など取り違えやすい値）
+    function pickOpts(correct, prefs, pool) {
+      const out = [correct];
+      for (const p of prefs.concat(pool)) {
+        if (!out.includes(p)) out.push(p);
+        if (out.length === 3) break;
+      }
+      return out;
+    }
+
+    function buildQuestion(raw) {
+      const A = raw.acid, B = raw.base;
+      const sA = SUBSTANCES[A.name], sB = SUBSTANCES[B.name];
+      const pool = [A.c, A.v, B.c, B.v];
+      const q = {
+        id: raw.id,
+        text: raw.text,
+        acidName: A.name, acidFormula: sA.f, acidA: String(A.n), acidC: A.c, acidV: A.v,
+        baseName: B.name, baseFormula: sB.f, baseB: String(B.n), baseC: B.c, baseV: B.v,
+        acidFOpts: [sA.f].concat(sA.d), acidFHint: sA.hint,
+        baseFOpts: [sB.f].concat(sB.d), baseFHint: sB.hint,
+        acidReason: `${A.name}（${sA.f}）は${A.n}価の酸`,
+        baseReason: `${B.name}（${sB.f}）は${B.n}価の塩基`,
+        acidCOpts: pickOpts(A.c, [B.c, A.v], pool),
+        acidVOpts: pickOpts(A.v, [B.v, A.c], pool),
+        baseCOpts: pickOpts(B.c, [A.c, B.v], pool),
+        baseVOpts: pickOpts(B.v, [A.v, B.c], pool),
+        eqInitial: `${A.n} × ${A.c} × ${A.v} ＝ ${B.n} × ${B.c} × ${B.v}`
+      };
+
+      // ---- Step 2 の数値計算 ----
+      const xLeft = (A.c === 'x' || A.v === 'x');          // 酸の側に x があるか（＝式の左側）
+      const known = xLeft ? B : A;                         // x を含まない側
+      const unk = xLeft ? A : B;                           // x を含む側
+      const unit = (unk.c === 'x') ? 'mol/L' : 'mL';
+      q.unit = unit;
+
+      const pk = (nKnown, nUnk) => {
+        const P = nKnown * parseFloat(known.c) * parseFloat(known.v);
+        const K = (unk.c === 'x') ? nUnk * parseFloat(unk.v) : nUnk * parseFloat(unk.c);
+        return { P: rnd(P), K: rnd(K) };
+      };
+      const eq = (P, K) => xLeft ? `${coefStr(K)} ＝ ${fmt(P)}` : `${fmt(P)} ＝ ${coefStr(K)}`;
+
+      const nKnown = known.n, nUnk = unk.n;
+      const main = pk(nKnown, nUnk);
+      const steps = [];
+      // 2-2 体積まで掛けて整理
+      {
+        const correct = eq(main.P, main.K);
+        const sw = pk(nUnk, nKnown), ig = pk(1, 1);
+        const dis = pickDistractors(correct, [
+          eq(ig.P, ig.K), eq(sw.P, sw.K),
+          eq(main.P * 10, main.K), eq(main.P / 10, main.K), eq(main.P, main.K * 10), eq(main.P, main.K / 10)
+        ], 3);
+        steps.push({
+          label: '整理',
+          prompt: '体積まで掛けて、数値をまとめよう',
+          tip: '価数・濃度・体積を掛けて、x がない側は1つの数に、x がある側は x の係数にまとめます。小数は整数にして掛けます（例：0.10 × 20 → 10 × 20 ＝ 200 → 小数点を戻して 2.0）',
+          wrong: '酸の価数は酸の側、塩基の価数は塩基の側に掛けているか確認し、掛け算を1つずつやり直そう。小数点の位置にも注意。',
+          correct, options: [correct].concat(dis)
+        });
+      }
+
+      // 2-3 小数をなくす（両辺に同じ10の累乗を掛ける）
+      let Pf = main.P, Kf = main.K;
+      {
+        let k = 0;
+        if (!raw.noScale) {
+          if (raw.scaleK) {
+            k = raw.scaleK;
+          } else {
+            while (k <= 3 && !(isInt(main.P * Math.pow(10, k)) && isInt(main.K * Math.pow(10, k)))) k++;
+            if (k > 3) throw new Error('整数化できません: Q' + raw.id);
+          }
+        }
+        if (k > 0) {
+          const f = Math.pow(10, k);
+          Pf = rnd(main.P * f); Kf = rnd(main.K * f);
+          const correct = eq(Pf, Kf);
+          const dis = pickDistractors(correct, [
+            eq(Pf, main.K), eq(main.P, Kf), eq(Pf * 10, Kf)
+          ], 3);
+          steps.push({
+            label: '整数に',
+            prompt: '両辺を同じ数倍して、小数をなくそう',
+            tip: `両辺に ${f} を掛けると小数がなくなります。左辺・右辺の両方に掛けるのを忘れずに（x がある側にも掛けます）`,
+            wrong: '両辺に同じ数を掛けているか確認しよう。x がある側にも掛けます。',
+            correct, options: [correct].concat(dis)
+          });
+        }
+      }
+
+      // 2-4 x ＝ 分数
+      {
+        const correct = `x ＝ ${fracHTML(fmt(Pf), kTxt(Kf))}`;
+        const dis = pickDistractors(correct, [
+          `x ＝ ${fracHTML(kTxt(Kf), fmt(Pf))}`,
+          `x ＝ ${fmt(Pf)} × ${kTxt(Kf)}`,
+          `x ＝ ${fracHTML(fmt(Pf), kTxt(Kf * 10))}`,
+          `x ＝ ${fracHTML(fmt(Pf / 10), kTxt(Kf))}`
+        ], 3);
+        steps.push({
+          label: '変形',
+          prompt: 'x ＝ の形（分数）に変形しよう',
+          tip: 'x ＝（x がない側の数）÷（x の係数）です。両辺を x の係数で割ります',
+          wrong: 'x がない側の数を、x の係数で割った形になっているか確認しよう。',
+          correct, options: [correct].concat(dis)
+        });
+      }
+
+      // 2-5 答え
+      {
+        const v = rnd(Pf / Kf);
+        const t = (n) => `${fmt(n)} ${unit}`;
+        const correct = t(v);
+        const hasValence = (A.n !== 1 || B.n !== 1);
+        const cands = hasValence
+          ? [t(v * 2), t(v / 2), t(v * 10), t(v / 10)]
+          : [t(v * 10), t(v / 10), t(v * 2), t(v / 2)];
+        const dis = pickDistractors(correct, cands, 3);
+        steps.push({
+          label: '答え',
+          prompt: `計算して答えを選ぼう（${unit === 'mL' ? '体積は mL のまま' : '濃度の単位は mol/L'}）`,
+          tip: raw.tip,
+          wrong: '計算をやり直そう。小数点の位置と単位に注意。',
+          correct, options: [correct].concat(dis)
+        });
+        q.answerText = correct;
+      }
+
+      q.steps = steps;
+      return q;
+    }
+
+    const QUESTIONS_DATA = RAW_QUESTIONS.map(buildQuestion);
+    // ==== GEN-END ====
+
+    // =========================================================
+    // 状態管理
+    // =========================================================
+    let queue = [];
+    let currentQuestion = null;
+    let clearedCount = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    const TOTAL_QUESTIONS = QUESTIONS_DATA.length;
+
+    let hadMistakeInCurrent = false;
+    let slotState = {};
+    let step1Done = false;
+    let step2Idx = 0;
+    let step2Done = false;
+
+    // Step 1 の出題順（1つ正解するごとに次へ）
+    const GROUPS = [
+      { key: 'acidF', grp: 'grp-acid-f', btn: 'btns-acid-f', slot: 'slot-acid-f', type: 'acid' },
+      { key: 'acidA', grp: 'grp-acid-a', btn: 'btns-acid-a', slot: 'slot-acid-a', type: 'acid' },
+      { key: 'acidC', grp: 'grp-acid-c', btn: 'btns-acid-c', slot: 'slot-acid-c', type: 'acid' },
+      { key: 'acidV', grp: 'grp-acid-v', btn: 'btns-acid-v', slot: 'slot-acid-v', type: 'acid' },
+      { key: 'baseF', grp: 'grp-base-f', btn: 'btns-base-f', slot: 'slot-base-f', type: 'base' },
+      { key: 'baseB', grp: 'grp-base-b', btn: 'btns-base-b', slot: 'slot-base-b', type: 'base' },
+      { key: 'baseC', grp: 'grp-base-c', btn: 'btns-base-c', slot: 'slot-base-c', type: 'base' },
+      { key: 'baseV', grp: 'grp-base-v', btn: 'btns-base-v', slot: 'slot-base-v', type: 'base' }
+    ];
+
+    // =========================================================
+    // 効果音（正解のたびに鳴る / ボタンでオンオフ）
+    // =========================================================
+    let soundOn = true;
+    let audioCtx = null;
+    const ICON_ON = '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/>';
+    const ICON_OFF = '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>';
+
+    function playCorrect() {
+      if (!soundOn) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t0 = audioCtx.currentTime;
+        [[784, 0], [1047, 0.09]].forEach(([freq, delay]) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t0 + delay);
+          gain.gain.exponentialRampToValueAtTime(0.18, t0 + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.22);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t0 + delay);
+          osc.stop(t0 + delay + 0.25);
+        });
+      } catch (e) { /* 音が出せない環境では何もしない */ }
+    }
+
+    function renderSoundBtn() {
+      document.getElementById('sound-icon').innerHTML = soundOn ? ICON_ON : ICON_OFF;
+      document.getElementById('sound-label').textContent = soundOn ? '効果音 ON' : '効果音 OFF';
+      const b = document.getElementById('sound-btn');
+      b.setAttribute('aria-pressed', String(soundOn));
+      b.className = 'ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold shadow-sm transition active:scale-95 ' +
+        (soundOn ? 'border-teal-200 bg-white text-teal-700' : 'border-slate-200 bg-slate-100 text-slate-400');
+    }
+    document.getElementById('sound-btn').addEventListener('click', () => {
+      soundOn = !soundOn;
+      renderSoundBtn();
+      playCorrect(); // オンにした瞬間に試聴（オフ時は鳴らない）
+    });
+    renderSoundBtn();
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // DOM要素
+    const quizScreen = document.getElementById('quiz-screen');
+    const completeScreen = document.getElementById('complete-screen');
+    const headerBadges = document.getElementById('header-badges');
+    const remainingCountEl = document.getElementById('remaining-count');
+    const streakCountEl = document.getElementById('streak-count');
+    const streakBadgeEl = document.getElementById('streak-badge');
+    const progressBarEl = document.getElementById('progress-bar');
+    const maxStreakResultEl = document.getElementById('max-streak-result');
+
+    const questionTextEl = document.getElementById('question-text');
+    const acidNameLabel = document.getElementById('acid-name-label');
+    const baseNameLabel = document.getElementById('base-name-label');
+    const baseCard = document.getElementById('base-card');
+
+    const step1Status = document.getElementById('step1-status');
+    const step1Feedback = document.getElementById('step1-feedback');
+
+    const step2Card = document.getElementById('step2-card');
+    const step2Status = document.getElementById('step2-status');
+    const calcNotebook = document.getElementById('calc-notebook');
+    const step2SubContainer = document.getElementById('step2-sub-container');
+    const step2Prompt = document.getElementById('step2-prompt');
+    const step2Tip = document.getElementById('step2-tip');
+    const step2Options = document.getElementById('step2-options');
+    const step2Feedback = document.getElementById('step2-feedback');
+
+    const nextBtnContainer = document.getElementById('next-btn-container');
+    const nextBtn = document.getElementById('next-btn');
+    const restartBtn = document.getElementById('restart-btn');
+
+    // =========================================================
+    // 初期化・バッジ更新
+    // =========================================================
+    function initQuiz() {
+      queue = shuffleArray(QUESTIONS_DATA);
+      clearedCount = 0;
+      streak = 0;
+      maxStreak = 0;
+      completeScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      headerBadges.classList.remove('hidden');
+      updateBadges();
+      loadNextQuestion();
+    }
+
+    function updateBadges() {
+      remainingCountEl.textContent = queue.length;
+      streakCountEl.textContent = streak;
+      const pct = Math.round((clearedCount / TOTAL_QUESTIONS) * 100);
+      progressBarEl.style.width = `${pct}%`;
+    }
+
+    function registerMistake() {
+      hadMistakeInCurrent = true;
+      if (streak > 0) {
+        streak = 0;
+        updateBadges();
+        streakBadgeEl.classList.add('shake');
+        setTimeout(() => streakBadgeEl.classList.remove('shake'), 450);
+      }
+    }
+
+    // =========================================================
+    // 問題ロード
+    // =========================================================
+    function loadNextQuestion() {
+      if (queue.length === 0) {
+        quizScreen.classList.add('hidden');
+        headerBadges.classList.add('hidden');
+        maxStreakResultEl.textContent = maxStreak;
+        completeScreen.classList.remove('hidden');
+        progressBarEl.style.width = '100%';
+        return;
+      }
+
+      const q = queue[0];
+      currentQuestion = q;
+      hadMistakeInCurrent = false;
+      slotState = {};
+      GROUPS.forEach(g => { slotState[g.key] = false; });
+      step1Done = false;
+      step2Idx = 0;
+      step2Done = false;
+
+      questionTextEl.innerHTML = q.text;
+      acidNameLabel.textContent = q.acidName;
+      baseNameLabel.textContent = q.baseName;
+
+      // プレビューバー初期化
+      resetSlot('slot-acid-f', '化学式', 'acid');
+      resetSlot('slot-base-f', '化学式', 'base');
+      resetSlot('slot-acid-a', '価数', 'acid');
+      resetSlot('slot-acid-c', '濃度', 'acid');
+      resetSlot('slot-acid-v', '体積', 'acid');
+      resetSlot('slot-base-b', '価数', 'base');
+      resetSlot('slot-base-c', '濃度', 'base');
+      resetSlot('slot-base-v', '体積', 'base');
+
+      step1Status.classList.add('hidden');
+      step1Feedback.classList.add('hidden');
+
+      // Step 1：すべての選択肢グループを隠し、ボタンだけ先に用意しておく
+      GROUPS.forEach(g => {
+        const el = document.getElementById(g.grp);
+        el.classList.add('hidden');
+        el.classList.remove('step-enter');
+      });
+      baseCard.classList.add('hidden');
+      baseCard.classList.remove('step-enter');
+      document.getElementById('acid-card').classList.remove('hidden');
+      step1Token++;
+
+      const ruleHint = (what, who) => `問題文の${who}の${what}を確認しよう（求める値なら x）`;
+      setupGroup(0, shuffleArray(q.acidFOpts), q.acidFormula, q.acidFHint);
+      setupGroup(1, ['1', '2', '3'], q.acidA, q.acidReason);
+      setupGroup(2, shuffleArray(q.acidCOpts), q.acidC, ruleHint('モル濃度', '酸'));
+      setupGroup(3, shuffleArray(q.acidVOpts), q.acidV, ruleHint('体積', '酸'));
+      setupGroup(4, shuffleArray(q.baseFOpts), q.baseFormula, q.baseFHint);
+      setupGroup(5, ['1', '2', '3'], q.baseB, q.baseReason);
+      setupGroup(6, shuffleArray(q.baseCOpts), q.baseC, ruleHint('モル濃度', '塩基'));
+      setupGroup(7, shuffleArray(q.baseVOpts), q.baseV, ruleHint('体積', '塩基'));
+
+      revealGroup(0, false);
+
+      // Step 2 リセット
+      step2Card.classList.add('hidden');
+      step2Status.classList.add('hidden');
+      step2Feedback.classList.add('hidden');
+      calcNotebook.innerHTML = '';
+      step2SubContainer.classList.remove('hidden');
+
+      nextBtnContainer.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetSlot(id, label, type) {
+      const el = document.getElementById(id);
+      el.textContent = label;
+      el.className = type === 'acid'
+        ? 'slot-box bg-acid-light border-2 border-dashed border-acid-border text-acid-dark'
+        : 'slot-box bg-base-light border-2 border-dashed border-base-border text-base-dark';
+    }
+
+    // =========================================================
+    // Step 1：1つ正解するごとに次の選択肢を提示
+    // =========================================================
+    function fillSlot(id, val, type) {
+      const el = document.getElementById(id);
+      el.textContent = val;
+      el.className = type === 'acid'
+        ? 'slot-box bg-rose-600 border-2 border-rose-600 text-white shadow-sm'
+        : 'slot-box bg-blue-600 border-2 border-blue-600 text-white shadow-sm';
+    }
+
+    function revealGroup(i, scroll = true) {
+      const g = GROUPS[i];
+      if (g.key === 'baseF') {
+        baseCard.classList.remove('hidden');
+        baseCard.classList.add('step-enter');
+      }
+      const el = document.getElementById(g.grp);
+      el.classList.remove('hidden');
+      el.classList.add('step-enter');
+      if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    let step1Token = 0;
+    function advanceStep1(i) {
+      const token = step1Token;
+      setTimeout(() => {
+        if (token !== step1Token) return;
+        // 正解した選択肢は公式に反映済みなので、次を出すときに消す
+        document.getElementById(GROUPS[i].grp).classList.add('hidden');
+        if (i + 1 < GROUPS.length) {
+          if (GROUPS[i + 1].key === 'baseF') document.getElementById('acid-card').classList.add('hidden');
+          revealGroup(i + 1);
+        } else {
+          baseCard.classList.add('hidden');
+          checkStep1Complete();
+        }
+      }, 450);
+    }
+
+    function setupGroup(i, options, correctVal, hintText, extra) {
+      const g = GROUPS[i];
+      buildSlotButtons(g.btn, options, correctVal, g.key, g.slot || null, g.type, hintText, () => {
+        if (extra) extra();
+        advanceStep1(i);
+      });
+    }
+
+    function buildSlotButtons(containerId, options, correctVal, stateKey, slotId, type, hintText, onCorrect) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      const baseClasses = type === 'acid'
+        ? 'border-acid-border/70 bg-white text-acid-dark hover:bg-acid-light'
+        : 'border-base-border/70 bg-white text-base-dark hover:bg-base-light';
+      const okClasses = type === 'acid'
+        ? 'border-rose-600 bg-rose-600 text-white'
+        : 'border-blue-600 bg-blue-600 text-white';
+
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt;
+        btn.className = `py-2 px-1 rounded-xl border-2 font-math font-bold text-sm transition active:scale-95 ${baseClasses}`;
+        btn.addEventListener('click', () => {
+          if (slotState[stateKey]) return;
+          if (opt === correctVal) {
+            slotState[stateKey] = true;
+            playCorrect();
+            if (slotId) fillSlot(slotId, opt, type);
+            container.querySelectorAll('button').forEach(b => {
+              b.disabled = true;
+              if (b === btn) {
+                b.className = `py-2 px-1 rounded-xl border-2 font-math font-bold text-sm transition ${okClasses}`;
+              } else {
+                b.className = 'py-2 px-1 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-400 font-math font-bold text-sm opacity-60';
+              }
+            });
+            step1Feedback.classList.add('hidden');
+            if (onCorrect) onCorrect();
+          } else {
+            registerMistake();
+            btn.classList.add('shake', 'border-amber-500', 'bg-amber-50');
+            setTimeout(() => btn.classList.remove('shake'), 450);
+            step1Feedback.className = 'mt-3 p-3 rounded-xl text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200';
+            step1Feedback.innerHTML = `<strong>もう一度確認！</strong> ${hintText}（連続正解数は0にリセットされました）`;
+            step1Feedback.classList.remove('hidden');
+          }
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function checkStep1Complete() {
+      const allOk = Object.values(slotState).every(Boolean);
+      if (!allOk) return;
+      step1Done = true;
+      step1Status.textContent = '完成！';
+      step1Status.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+      step1Feedback.className = 'mt-3 p-3 rounded-xl text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+      step1Feedback.innerHTML = `<strong>公式完成！</strong> ${currentQuestion.acidReason}、${currentQuestion.baseReason}です。`;
+      step1Feedback.classList.remove('hidden');
+
+      // Step 2 開始
+      startStep2();
+    }
+
+    // =========================================================
+    // Step 2: スモールステップ変形（暗算しやすいよう細かく分ける）
+    // =========================================================
+    function startStep2() {
+      step2Card.classList.remove('hidden');
+      step2Card.classList.add('step-enter');
+      calcNotebook.innerHTML = `
+        <div class="flex items-center gap-2 text-slate-700 font-bold">
+          <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-sans shrink-0 whitespace-nowrap">立式</span>
+          <span>${currentQuestion.eqInitial}</span>
+        </div>
+      `;
+      step2Idx = 0;
+      renderStep2Sub();
+      step2Card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function addNotebookLine(label, htmlContent) {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 text-emerald-800 font-bold pt-2 border-t border-slate-200/80 step-enter';
+      row.innerHTML = `<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-sans shrink-0 whitespace-nowrap">${label}</span><span>${htmlContent}</span>`;
+      calcNotebook.appendChild(row);
+    }
+
+    function renderStep2Sub() {
+      const st = currentQuestion.steps[step2Idx];
+      step2Options.innerHTML = '';
+      step2Feedback.classList.add('hidden');
+      step2Prompt.textContent = `Step 2-${step2Idx + 1}：${st.prompt}`;
+      step2Tip.innerHTML = `<span class="font-bold">コツ：</span>${st.tip}`;
+      step2Tip.classList.remove('hidden');
+
+      shuffleArray(st.options).forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'py-3 px-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/80 hover:bg-teal-50 hover:border-teal-300 font-math font-bold text-sm sm:text-base text-slate-800 transition active:scale-95 flex items-center justify-center min-h-[3.2rem]';
+        btn.innerHTML = opt;
+        btn.addEventListener('click', () => handleStep2SubClick(btn, opt, st));
+        step2Options.appendChild(btn);
+      });
+    }
+
+    function handleStep2SubClick(btn, opt, st) {
+      if (step2Done) return;
+      if (opt === st.correct) {
+        playCorrect();
+        addNotebookLine(st.label, opt);
+        if (step2Idx < currentQuestion.steps.length - 1) {
+          step2Idx++;
+          renderStep2Sub();
+        } else {
+          step2Done = true;
+          step2SubContainer.classList.add('hidden');
+          step2Status.textContent = 'クリア！';
+          step2Status.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+
+          let note = '';
+          if (hadMistakeInCurrent) {
+            note = `<p class="mt-2 pt-2 border-t border-emerald-200 text-xs text-amber-800 font-medium">※ 途中で誤答があったため、この問題はあとでもう一度ランダムに出題されます。</p>`;
+          }
+          step2Feedback.className = 'mt-3 p-3.5 rounded-xl text-sm bg-emerald-50 text-emerald-900 border border-emerald-200';
+          step2Feedback.innerHTML = `<div class="font-bold mb-1">正解！計算完了です</div><div>${currentQuestion.acidReason}、${currentQuestion.baseReason}。求める値は <strong>${currentQuestion.answerText}</strong> です。</div>${note}`;
+          step2Feedback.classList.remove('hidden');
+
+          nextBtnContainer.classList.remove('hidden');
+          nextBtnContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } else {
+        registerMistake();
+        btn.classList.add('shake', 'border-rose-400', 'bg-rose-50');
+        setTimeout(() => btn.classList.remove('shake'), 450);
+        step2Feedback.className = 'mt-3 p-3 rounded-xl text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200';
+        step2Feedback.innerHTML = `<strong>おしい！</strong> ${st.wrong}（連続正解数は0にリセットされました）`;
+        step2Feedback.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================
+    // 次の問題へ（キュー・連続正解数管理）
+    // =========================================================
+    nextBtn.addEventListener('click', () => {
+      const finished = queue.shift();
+      if (hadMistakeInCurrent) {
+        if (queue.length === 0) {
+          queue.push(finished);
+        } else {
+          const insertIdx = Math.floor(Math.random() * queue.length) + 1;
+          queue.splice(insertIdx, 0, finished);
+        }
+      } else {
+        clearedCount++;
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+      }
+      updateBadges();
+      loadNextQuestion();
+    });
+
+    restartBtn.addEventListener('click', initQuiz);
+    window.addEventListener('DOMContentLoaded', initQuiz);
+  </script>
+</body>
+</html>
